@@ -1,6 +1,8 @@
 // src/services/notifier.js
 const nodemailer = require('nodemailer');
 
+let qywxTokenCache = { key: '', token: '', expiresAt: 0 };
+
 class Notifier {
     static async sendPushPlus(token, title, content, confirmUrl) {
         if (!token) return;
@@ -32,7 +34,57 @@ class Notifier {
         } catch (e) { console.error('WxPusher Error:', e); }
     }
 
-    // 2. Server酱
+    // 2. 企业微信应用消息 (corpid,corpsecret,touser,agentid,media_id)
+    static async sendQYWX(cfg, title, content, confirmUrl) {
+        if (!cfg) return;
+        const parts = String(cfg).split(',').map(s => s.trim());
+        const [corpId, corpSecret, toUser, agentId, mediaId] = parts;
+        if (!corpId || !corpSecret || !toUser || !agentId) return;
+
+        try {
+            const cacheKey = `${corpId}|${corpSecret}`;
+            let token = '';
+            if (qywxTokenCache.key === cacheKey && Date.now() < qywxTokenCache.expiresAt) {
+                token = qywxTokenCache.token;
+            } else {
+                const tokenUrl = `https://qyapi.weixin.qq.com/cgi-bin/gettoken?corpid=${encodeURIComponent(corpId)}&corpsecret=${encodeURIComponent(corpSecret)}`;
+                const tokenRes = await fetch(tokenUrl);
+                const tokenJson = await tokenRes.json();
+                if (tokenJson.errcode !== 0 || !tokenJson.access_token) {
+                    console.error('QYWX Token Error:', tokenJson);
+                    return;
+                }
+                token = tokenJson.access_token;
+                qywxTokenCache = {
+                    key: cacheKey,
+                    token,
+                    expiresAt: Date.now() + (Number(tokenJson.expires_in || 7200) - 300) * 1000
+                };
+            }
+
+            const body = {
+                touser: toUser,
+                msgtype: mediaId ? 'image' : 'text',
+                agentid: parseInt(agentId, 10) || agentId
+            };
+            if (mediaId) {
+                body.image = { media_id: mediaId };
+            } else {
+                body.text = { content: `${title}\n${content}\n\n🚗 点击处理挪车请求：${confirmUrl}` };
+            }
+
+            const sendUrl = `https://qyapi.weixin.qq.com/cgi-bin/message/send?access_token=${token}`;
+            const sendRes = await fetch(sendUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const sendJson = await sendRes.json();
+            if (sendJson.errcode !== 0) console.error('QYWX Send Error:', sendJson);
+        } catch (e) { console.error('QYWX Error:', e); }
+    }
+
+    // 3. Server酱
     static async sendServerChan(sendKey, title, content, confirmUrl) {
         if (!sendKey) return;
         const md = `${content}\n\n[🚗 点击处理挪车请求](${confirmUrl})`;
@@ -44,7 +96,7 @@ class Notifier {
         } catch (e) { console.error('ServerChan Error:', e); }
     }
 
-    // 3. Telegram Bot
+    // 4. Telegram Bot
     static async sendTelegram(botToken, chatId, title, content, confirmUrl) {
         if (!botToken || !chatId) return;
         const text = `<b>${title}</b>\n${content}`;
@@ -59,7 +111,7 @@ class Notifier {
         } catch (e) { console.error('Telegram Error:', e); }
     }
 
-    // 4. 企业微信群机器人 (⭐ 已升级为高颜值“图文卡片”，点击整张卡片直接跳转)
+    // 5. 企业微信群机器人 (⭐ 已升级为高颜值“图文卡片”，点击整张卡片直接跳转)
     static async sendWeCom(url, title, content, confirmUrl) {
         if (!url) return;
         try {
@@ -83,7 +135,7 @@ class Notifier {
         } catch (e) { console.error('WeCom Error:', e); }
     }
     
-    // 5. 钉钉群机器人
+    // 6. 钉钉群机器人
     static async sendDingTalk(url, title, content, confirmUrl) {
         if (!url) return;
         const md = `### ${title}\n${content}\n\n[🚗 点击处理挪车请求](${confirmUrl})`;
@@ -92,7 +144,7 @@ class Notifier {
         } catch (e) { console.error('DingTalk Error:', e); }
     }
 
-    // 6. 电子邮件
+    // 7. 电子邮件
     static async sendEmail(smtpConfig, toEmail, title, content, confirmUrl) {
         if (!smtpConfig || !smtpConfig.smtpHost || !toEmail) return;
         try {
@@ -110,7 +162,7 @@ class Notifier {
         } catch (e) { console.error('❌ 邮件发送报错:', e.message); }
     }
 
-    // 7. 通用 Webhook
+    // 8. 通用 Webhook
     static async sendWebhook(url, title, content, confirmUrl) {
         if (!url) return;
         try {
