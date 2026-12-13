@@ -69,14 +69,25 @@ class Notifier {
             };
             if (mediaId) {
                 // 图文消息：封面图 + 标题 + HTML 正文（参考 dailycheckin）
-                const plain = `${title}\n${content}`;
+                // 北京时间（UTC+8），不依赖容器时区
+                const pushTime = new Date(Date.now() + 8 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
+                const html = [
+                    content,
+                    '',
+                    '————————————',
+                    '',
+                    `推送时间: ${pushTime}`,
+                    '项目地址: https://github.com/dhbowen1/MoveCar-Docker-NB',
+                    '',
+                    `<a href="${confirmUrl}">🚗 点击处理挪车请求</a>`
+                ].join('\n').replace(/\n/g, '<br>');
                 body.mpnews = {
                     articles: [{
                         title,
                         thumb_media_id: mediaId,
-                        content: `${plain}\n\n<a href="${confirmUrl}">🚗 点击处理挪车请求</a>`.replace(/\n/g, '<br>'),
+                        content: html,
                         content_source_url: confirmUrl,
-                        digest: plain.replace(/\n/g, ' ')
+                        digest: content.replace(/\n/g, ' ')
                     }]
                 };
             } else {
