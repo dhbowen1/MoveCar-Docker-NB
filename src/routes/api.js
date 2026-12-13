@@ -39,7 +39,7 @@ router.get('/templates', async (req, res) => {
 });
 
 router.post('/notify', async (req, res) => {
-    const userKey = (req.query.u || 'default').toLowerCase();
+    const userKey = (req.query.u || 'default').toUpperCase();
     try {
         const body = req.body;
         const config = await getUserConfig(userKey);
@@ -89,7 +89,7 @@ router.post('/notify', async (req, res) => {
 });
 
 router.get('/check-status', async (req, res) => {
-    const userKey = (req.query.u || 'default').toLowerCase();
+    const userKey = (req.query.u || 'default').toUpperCase();
     const clientSessionId = req.query.s;
 
     const data = await redisClient.get("movecar:status:" + userKey);
@@ -110,14 +110,14 @@ router.get('/check-status', async (req, res) => {
 });
 
 router.get('/get-location', async (req, res) => {
-    const userKey = (req.query.u || 'default').toLowerCase();
+    const userKey = (req.query.u || 'default').toUpperCase();
     const data = await redisClient.get("movecar:loc:" + userKey);
     res.setHeader('Content-Type', 'application/json');
     res.send(data || '{}');
 });
 
 router.post('/owner-confirm', async (req, res) => {
-    const userKey = (req.query.u || 'default').toLowerCase();
+    const userKey = (req.query.u || 'default').toUpperCase();
     const body = req.body;
     
     const data = await redisClient.get("movecar:status:" + userKey);

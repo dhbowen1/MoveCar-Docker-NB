@@ -10,7 +10,7 @@ async function getSafeDomain(req) {
 }
 
 router.get('/qr', async (req, res) => {
-    const userKey = (req.query.u || 'default').toLowerCase();
+    const userKey = (req.query.u || 'default').toUpperCase();
     const config = await getUserConfig(userKey);
     const domain = await getSafeDomain(req);
     const targetUrl = domain + "/?u=" + userKey;
@@ -18,7 +18,7 @@ router.get('/qr', async (req, res) => {
 });
 
 router.get('/', async (req, res) => {
-    const userKey = (req.query.u || 'default').toLowerCase();
+    const userKey = (req.query.u || 'default').toUpperCase();
     const config = await getUserConfig(userKey);
     const geoPenaltyValue = parseInt(config.geoPenalty, 10);
     const geoPenalty = geoPenaltyValue > 0 ? geoPenaltyValue : CONFIG.GEO_PENALTY;
@@ -26,7 +26,7 @@ router.get('/', async (req, res) => {
 });
 
 router.get('/owner-confirm', async (req, res) => {
-    const userKey = (req.query.u || 'default').toLowerCase();
+    const userKey = (req.query.u || 'default').toUpperCase();
     const config = await getUserConfig(userKey);
     
     const statusData = await redisClient.get("movecar:status:" + userKey);

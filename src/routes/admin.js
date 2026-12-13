@@ -54,14 +54,30 @@ router.post('/api/users', adminAuth, async (req, res) => {
     try {
         const body = req.body;
         if (!body.userKey) return res.json({ success: false, error: '必须填写标识码' });
-        await redisClient.hSet('movecar:users', body.userKey.toLowerCase(), JSON.stringify(body));
+        const upperKey = body.userKey.toUpperCase();
+        const lowerKey = body.userKey.toLowerCase();
+        // 统一大写存储；清除可能存在的旧小写 key，避免重复车主
+        if (upperKey !== lowerKey) await redisClient.hDel('movecar:users', lowerKey);
+        await redisClient.hSet('movecar:users', upperKey, JSON.stringify({ ...body, userKey: upperKey }));
+        // 配置变更（含扫码间隔）后立即清除该车主状态/锁，使新间隔马上生效
+        for (const suffix of ['status', 'lock', 'loc', 'owner_loc']) {
+            await redisClient.del(`movecar:${suffix}:${upperKey}`);
+            if (upperKey !== lowerKey) await redisClient.del(`movecar:${suffix}:${lowerKey}`);
+        }
         res.json({ success: true });
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
 router.delete('/api/users/:key', adminAuth, async (req, res) => {
     try {
-        await redisClient.hDel('movecar:users', req.params.key.toLowerCase());
+        const upperKey = req.params.key.toUpperCase();
+        const lowerKey = req.params.key.toLowerCase();
+        await redisClient.hDel('movecar:users', upperKey);
+        if (upperKey !== lowerKey) await redisClient.hDel('movecar:users', lowerKey);
+        for (const suffix of ['status', 'lock', 'loc', 'owner_loc']) {
+            await redisClient.del(`movecar:${suffix}:${upperKey}`);
+            if (upperKey !== lowerKey) await redisClient.del(`movecar:${suffix}:${lowerKey}`);
+        }
         res.json({ success: true });
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });

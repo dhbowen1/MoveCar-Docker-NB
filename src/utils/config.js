@@ -19,9 +19,12 @@ async function getSystemSettings() {
 }
 
 async function getUserConfig(userKey) {
-    const key = userKey.toLowerCase();
+    // 车牌统一大写；兼容旧的小写 key，避免历史配置丢失
+    const upperKey = String(userKey).toUpperCase();
+    const lowerKey = String(userKey).toLowerCase();
     try {
-        const redisData = await redisClient.hGet('movecar:users', key);
+        const redisData = await redisClient.hGet('movecar:users', upperKey)
+            || await redisClient.hGet('movecar:users', lowerKey);
         if (redisData) return JSON.parse(redisData);
     } catch (e) { console.error("Redis config error:", e); }
     return {};
