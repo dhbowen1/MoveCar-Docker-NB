@@ -67,6 +67,7 @@ router.post('/notify', async (req, res) => {
         if (config.pushplusToken) tasks.push(Notifier.sendPushPlus(config.pushplusToken, notifyTitle, notifyContent, confirmUrl));
         if (config.barkUrl) tasks.push(Notifier.sendBark(config.barkUrl, notifyTitle, notifyContent, confirmUrl));
         if (sys.wxpusherAppToken && config.wxpusherUid) tasks.push(Notifier.sendWxPusher(sys.wxpusherAppToken, config.wxpusherUid, notifyTitle, notifyContent, confirmUrl));
+        if (config.qywx) tasks.push(Notifier.sendQYWX(config.qywx, notifyTitle, notifyContent, confirmUrl));
         if (config.serverChanKey) tasks.push(Notifier.sendServerChan(config.serverChanKey, notifyTitle, notifyContent, confirmUrl));
         if (sys.tgBotToken && config.tgChatId) tasks.push(Notifier.sendTelegram(sys.tgBotToken, config.tgChatId, notifyTitle, notifyContent, confirmUrl));
         if (config.wecomUrl) tasks.push(Notifier.sendWeCom(config.wecomUrl, notifyTitle, notifyContent, confirmUrl));
