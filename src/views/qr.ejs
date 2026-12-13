@@ -69,8 +69,7 @@
 
   <script>
     const carTitle = "<%= carTitle %>";
-    const targetUrl = "<%= targetUrl %>";
-    let templates = [];
+    const targetUrl = encodeURI("<%= targetUrl %>");    let templates = [];
     let currentTemplate = null;
     let qrBase64 = "";
 
