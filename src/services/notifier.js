@@ -87,7 +87,7 @@ class Notifier {
                         thumb_media_id: mediaId,
                         content: html,
                         content_source_url: confirmUrl,
-                        digest: `${content.replace(/\n/g, ' ')}　|　推送时间: ${pushTime}　|　项目地址: https://github.com/dhbowen1/MoveCar-Docker-NB`
+                        digest: `${content.replace(/\n/g, ' ')}\n推送时间: ${pushTime}\n项目地址: https://github.com/dhbowen1/MoveCar-Docker-NB`
                     }]
                 };
             } else {
