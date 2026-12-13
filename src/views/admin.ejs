@@ -154,6 +154,10 @@
                                             <label class="label-text">Server酱 SendKey</label>
                                             <input type="text" id="ipt_serverChanKey" placeholder="点击输入 SendKey" class="input-field">
                                         </div>
+                                        <div class="w-full">
+                                            <label class="label-text">企业微信应用消息（一行配置）</label>
+                                            <input type="text" id="ipt_qywx" placeholder="corpid,corpsecret,touser,agentid,media_id(选填)" class="input-field">
+                                        </div>
                                     </div>
                                 </div>
 
@@ -431,7 +435,7 @@
                 if(u.phone) tags.push('📞 手机号');
                 if(u.wxpusherUid) tags.push('WxPusher'); if(u.pushplusToken) tags.push('PushPlus'); if(u.serverChanKey) tags.push('Server酱');
                 if(u.barkUrl) tags.push('Bark'); if(u.email) tags.push('Email'); if(u.tgChatId) tags.push('TG');
-                if(u.wecomUrl) tags.push('企微'); if(u.dingtalkUrl) tags.push('钉钉');
+                if(u.wecomUrl) tags.push('企微'); if(u.qywx) tags.push('企微应用'); if(u.dingtalkUrl) tags.push('钉钉');
                 const tagHtml = tags.length > 0 ? tags.map(t => `<span class="bg-indigo-50 text-indigo-700 text-[11px] font-bold px-2.5 py-1 rounded-md mr-1.5 mb-1.5 inline-block border border-indigo-200 shadow-sm">${t}</span>`).join('') : '<span class="text-slate-400 text-xs italic bg-slate-50 px-2 py-1 rounded border border-slate-200 shadow-sm">暂无推送</span>';
 
                 const tr = document.createElement('tr');
@@ -450,7 +454,7 @@
             });
         }
 
-        const fields = ['userKey','carTitle','phone','pushplusToken','barkUrl','wxpusherUid','serverChanKey','tgChatId','email','wecomUrl','dingtalkUrl'];
+        const fields = ['userKey','carTitle','phone','pushplusToken','barkUrl','wxpusherUid','serverChanKey','qywx','tgChatId','email','wecomUrl','dingtalkUrl'];
         
         function editUser(key) {
             const user = usersDataCache.find(u => u.userKey === key); if(!user) return;
