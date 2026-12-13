@@ -64,11 +64,21 @@ class Notifier {
 
             const body = {
                 touser: toUser,
-                msgtype: mediaId ? 'image' : 'text',
-                agentid: parseInt(agentId, 10) || agentId
+                agentid: parseInt(agentId, 10) || agentId,
+                msgtype: mediaId ? 'mpnews' : 'text'
             };
             if (mediaId) {
-                body.image = { media_id: mediaId };
+                // 图文消息：封面图 + 标题 + HTML 正文（参考 dailycheckin）
+                const plain = `${title}\n${content}`;
+                body.mpnews = {
+                    articles: [{
+                        title,
+                        thumb_media_id: mediaId,
+                        content: `${plain}\n\n<a href="${confirmUrl}">🚗 点击处理挪车请求</a>`.replace(/\n/g, '<br>'),
+                        content_source_url: confirmUrl,
+                        digest: plain.replace(/\n/g, ' ')
+                    }]
+                };
             } else {
                 body.text = { content: `${title}\n${content}\n\n🚗 点击处理挪车请求：${confirmUrl}` };
             }

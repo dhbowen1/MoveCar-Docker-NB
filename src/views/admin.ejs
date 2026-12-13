@@ -137,6 +137,24 @@
                                         <label class="label-text">车主手机号 (填后主页显示拨打按钮)</label>
                                         <input type="text" id="ipt_phone" placeholder="选填，如 13800138000" class="input-field">
                                     </div>
+
+                                    <div class="w-full">
+                                        <label class="label-text">发送频率锁（秒）</label>
+                                        <input type="text" id="ipt_sendInterval" placeholder="默认 60 秒" class="input-field">
+                                        <p class="text-[11px] text-slate-500 mt-1">同一车牌 60 秒内只发一次通知</p>
+                                    </div>
+
+                                    <div class="w-full">
+                                        <label class="label-text">扫码端状态保持（分钟）</label>
+                                        <input type="text" id="ipt_statusKeep" placeholder="默认 30 分钟" class="input-field">
+                                        <p class="text-[11px] text-slate-500 mt-1">同一扫码会话一直显示“通知已送达”</p>
+                                    </div>
+
+                                    <div class="w-full">
+                                        <label class="label-text">未授权定位惩罚（秒）</label>
+                                        <input type="text" id="ipt_geoPenalty" placeholder="默认 30 秒" class="input-field">
+                                        <p class="text-[11px] text-slate-500 mt-1">拒绝定位后按钮强制倒计时</p>
+                                    </div>
                                 </div>
                                 
                                 <div class="channel-group">
@@ -454,7 +472,7 @@
             });
         }
 
-        const fields = ['userKey','carTitle','phone','pushplusToken','barkUrl','wxpusherUid','serverChanKey','qywx','tgChatId','email','wecomUrl','dingtalkUrl'];
+        const fields = ['userKey','carTitle','phone','sendInterval','statusKeep','geoPenalty','pushplusToken','barkUrl','wxpusherUid','serverChanKey','qywx','tgChatId','email','wecomUrl','dingtalkUrl'];
         
         function editUser(key) {
             const user = usersDataCache.find(u => u.userKey === key); if(!user) return;

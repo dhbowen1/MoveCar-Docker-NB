@@ -2,7 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const redisClient = require('../utils/redis');
-const { getUserConfig, getBaseDomain } = require('../utils/config');
+const { CONFIG, getUserConfig, getBaseDomain } = require('../utils/config');
 
 async function getSafeDomain(req) {
     const domain = await getBaseDomain();
@@ -20,7 +20,9 @@ router.get('/qr', async (req, res) => {
 router.get('/', async (req, res) => {
     const userKey = (req.query.u || 'default').toLowerCase();
     const config = await getUserConfig(userKey);
-    res.render('index', { userKey, carTitle: config.carTitle, phone: config.phone });
+    const geoPenaltyValue = parseInt(config.geoPenalty, 10);
+    const geoPenalty = geoPenaltyValue > 0 ? geoPenaltyValue : CONFIG.GEO_PENALTY;
+    res.render('index', { userKey, carTitle: config.carTitle, phone: config.phone, geoPenalty });
 });
 
 router.get('/owner-confirm', async (req, res) => {

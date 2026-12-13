@@ -46,7 +46,7 @@
 
     <div class="card" id="locStatus" style="font-size:13px; color:#64748b; text-align:center; background:#f8fafc; border: 1px solid #e2e8f0;">
       📍 正在请求定位授权<br>
-      <span style="font-size:11px; color:#94a3b8">拒绝授权将触发 30 秒防骚扰延迟</span>
+      <span style="font-size:11px; color:#94a3b8">拒绝授权将触发 <%= geoPenalty %> 秒防骚扰延迟</span>
     </div>
 
     <button id="notifyBtn" class="btn-main" onclick="handleNotifyClick()">🔔 发送通知</button>
@@ -77,6 +77,7 @@
   <script>
     let userLoc = null;
     const userKey = "<%= userKey %>";
+    const geoPenalty = <%= geoPenalty %>;
     
     let sessionId = localStorage.getItem('movecar_session_' + userKey);
     if (!sessionId) {
@@ -102,14 +103,14 @@
           }, 
           err => {
             // ❌ 拒绝授权或获取失败
-            locStatus.innerHTML = '⚠️ <b>未授权位置信息</b><br><span style="font-size:12px;color:#dc2626">防骚扰机制已激活：点击发送后将强制倒计时 30 秒</span>';
+            locStatus.innerHTML = `⚠️ <b>未授权位置信息</b><br><span style="font-size:12px;color:#dc2626">防骚扰机制已激活：点击发送后将强制倒计时 ${geoPenalty} 秒</span>`;
             locStatus.style.color = '#b91c1c';
             locStatus.style.background = '#fef2f2';
             locStatus.style.border = '1px solid #fecaca';
             
             // 弹窗警告（起到威慑作用）
             setTimeout(() => {
-                alert('⚠️ 提示：\n\n您未授权或无法获取位置信息。\n为了防止恶意扫码骚扰，系统已开启安全保护。\n\n稍后点击发送时，将强制等待 30 秒才会发出通知。');
+                alert(`⚠️ 提示：\n\n您未授权或无法获取位置信息。\n为了防止恶意扫码骚扰，系统已开启安全保护。\n\n稍后点击发送时，将强制等待 ${geoPenalty} 秒才会发出通知。`);
             }, 500);
           },
           { timeout: 5000, enableHighAccuracy: true }
@@ -141,8 +142,8 @@
         btn.disabled = true;
 
         if (!userLoc) {
-            // 触发 30 秒倒计时惩罚
-            let countdown = 30;
+            // 触发未授权定位惩罚倒计时
+            let countdown = geoPenalty;
             btn.style.background = '#f59e0b'; // 变成警告的橙色
             btn.style.boxShadow = '0 0 15px rgba(245, 158, 11, 0.5)';
             btn.innerText = `防骚扰核验中... (${countdown}s)`;

@@ -4,7 +4,8 @@ const redisClient = require('./redis');
 const CONFIG = {
     KV_TTL: 3600,         
     SESSION_TTL: 1800,    
-    RATE_LIMIT_TTL: 60    
+    RATE_LIMIT_TTL: 60,
+    GEO_PENALTY: 30
 };
 
 async function getSystemSettings() {
