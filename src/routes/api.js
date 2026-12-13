@@ -41,11 +41,16 @@ router.get('/templates', async (req, res) => {
 router.post('/notify', async (req, res) => {
     const userKey = (req.query.u || 'default').toLowerCase();
     try {
-        const lockKey = "movecar:lock:" + userKey;
-        if (await redisClient.get(lockKey)) return res.status(429).json({ success: false, error: '发送频率过快' });
-
         const body = req.body;
         const config = await getUserConfig(userKey);
+        const sendIntervalValue = parseInt(config.sendInterval, 10);
+        const sendInterval = sendIntervalValue > 0 ? sendIntervalValue : CONFIG.RATE_LIMIT_TTL;
+        const statusKeepValue = parseInt(config.statusKeep, 10);
+        const statusTtl = statusKeepValue > 0 ? statusKeepValue * 60 : CONFIG.SESSION_TTL;
+
+        const lockKey = "movecar:lock:" + userKey;
+        if (await redisClient.get(lockKey)) return res.status(429).json({ success: false, error: `发送频率过快，请 ${sendInterval} 秒后再试` });
+
         const sys = await getSystemSettings(); 
         
         const carTitle = config.carTitle || '车主';
@@ -60,8 +65,8 @@ router.post('/notify', async (req, res) => {
             const maps = generateMapUrls(body.location.lat, body.location.lng);
             await redisClient.set("movecar:loc:" + userKey, JSON.stringify({ ...body.location, ...maps }), { EX: CONFIG.KV_TTL });
         }
-        await redisClient.set("movecar:status:" + userKey, JSON.stringify({ status: 'waiting', sessionId: body.sessionId }), { EX: CONFIG.SESSION_TTL });
-        await redisClient.set(lockKey, '1', { EX: CONFIG.RATE_LIMIT_TTL });
+        await redisClient.set("movecar:status:" + userKey, JSON.stringify({ status: 'waiting', sessionId: body.sessionId, notifiedAt: Date.now() }), { EX: statusTtl });
+        await redisClient.set(lockKey, '1', { EX: sendInterval });
 
         const tasks = [];
         if (config.pushplusToken) tasks.push(Notifier.sendPushPlus(config.pushplusToken, notifyTitle, notifyContent, confirmUrl));
@@ -92,6 +97,13 @@ router.get('/check-status', async (req, res) => {
 
     const statusObj = JSON.parse(data);
     if (statusObj.sessionId !== clientSessionId) return res.json({ status: 'none' });
+
+    const config = await getUserConfig(userKey);
+    const statusKeepValue = parseInt(config.statusKeep, 10);
+    const statusTtl = statusKeepValue > 0 ? statusKeepValue * 60 : CONFIG.SESSION_TTL;
+    if (statusObj.status === 'waiting' && statusObj.notifiedAt && Date.now() - statusObj.notifiedAt >= statusTtl * 1000) {
+        return res.json({ status: 'none' });
+    }
 
     const ownerLoc = await redisClient.get("movecar:owner_loc:" + userKey);
     return res.json({ status: statusObj.status, ownerLocation: ownerLoc ? JSON.parse(ownerLoc) : null });
