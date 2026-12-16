@@ -291,6 +291,16 @@
                             </div>
                         </div>
                         <p class="text-xs text-slate-400 px-6 pb-5 font-medium">⚠️ 导入会覆盖当前全部配置，请谨慎操作。建议导入前先导出一份当前配置留底。</p>
+
+                        <div class="mx-4 mb-5 rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+                            <p class="text-sm font-bold text-blue-800 mb-2">🤖 开机自动恢复（无需手动导入）</p>
+                            <ol class="text-xs text-slate-600 font-medium space-y-1.5 list-decimal list-inside leading-relaxed">
+                                <li>点「导出配置」下载 JSON，重命名为 <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-700">movecar_config.json</code></li>
+                                <li>放到宿主机 <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-700">./data/</code> 目录（已挂载到容器 <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-700">/data/</code>）</li>
+                                <li>重启容器。若 Redis 为空，启动时会读取该文件自动恢复，日志出现 <code class="bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-700">✅ [配置恢复] 已从 ... 恢复配置</code> 即生效</li>
+                            </ol>
+                            <p class="text-xs text-amber-700 font-medium mt-3 leading-relaxed">⚠️ 文件优先：只要该文件存在，<b>每次启动都会用它覆盖 Redis</b>。之后在后台改完配置，务必重新导出并覆盖此文件，否则重启会回退到文件里的旧配置。</p>
+                        </div>
                     </div>
 
                 </div>
