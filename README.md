@@ -106,6 +106,65 @@ MoveCar Pro 提供了一个硬核的 **“JSON 模板热更新引擎”**。
 
 ---
 
+## 💾 配置持久化与备份恢复 (防丢配置)
+
+所有配置（车主、全局设置、海报模板）都存放在 Redis 中。为避免重建容器导致配置丢失，本系统提供**双保险**：Redis 数据卷持久化 + JSON 配置文件自动恢复。
+
+### 方案一：Redis 数据卷持久化（必做）
+
+确保 `docker-compose.yml` 中 Redis 服务把数据挂载到宿主机目录：
+
+```yaml
+  movecar-redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - ./redis_data:/data        # 宿主机 ./redis_data 目录，重建容器不丢
+```
+
+> 若你用的是外部独立 Redis 容器，同样要给它挂 `-v /你的路径/redis_data:/data` 并加 `--appendonly yes`。`docker rm` 只删容器，不会删宿主机目录，重建时挂回同一目录即恢复。
+
+### 方案二：JSON 配置文件自动恢复（推荐叠加）
+
+后台【系统全局设置】→【💾 配置备份与恢复】可**导出配置**为一个 JSON 文件（含全部车主 / 全局设置 / 海报模板）。
+
+**挂载目录说明**：
+
+- 容器内固定读取路径：`/data/movecar_config.json`
+- 对应宿主机路径：`./data/movecar_config.json`（需在 compose 中挂载 `./data:/data`）
+
+```yaml
+  movecar-app:
+    volumes:
+      - ./data:/data              # 把宿主机 data 目录挂进容器
+```
+
+**使用步骤**：
+
+1. 在项目根目录建 data 目录：`mkdir -p ./data`
+2. 后台导出配置，把下载的文件改名为 `movecar_config.json`，放到宿主机 `./data/` 下
+3. 以后每次在后台改完配置，重新导出并覆盖该文件，保持它与最新配置同步
+
+**启动行为**：应用启动并等 Redis 就绪后，若 `./data/movecar_config.json` 存在且合法，会**优先用它覆盖恢复** Redis 配置，并打印日志：
+
+```
+✅ [配置恢复] 已从 /data/movecar_config.json 恢复配置（N 辆车 / M 个模板）
+```
+
+文件不存在或格式错误则自动跳过，沿用 Redis 现有配置，不影响启动。
+
+> ⚠️ 由于文件优先，若你只改了后台而没更新该文件，重启后会回退到文件里的配置。改完配置记得重新导出覆盖。
+
+### 恢复优先级总结
+
+```
+启动时：./data/movecar_config.json 存在？
+    ├─ 是 → 读取并覆盖 Redis（文件为真相源）
+    └─ 否 → 沿用 Redis 现有配置（依赖 Redis 数据卷持久化）
+```
+
+---
+
 ## ❓ 常见问题排查 (FAQ)
 
 **Q：为什么我扫码时一直显示“无法获取位置”或提示防骚扰？**
