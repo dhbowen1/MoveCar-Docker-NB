@@ -82,4 +82,42 @@ router.delete('/api/users/:key', adminAuth, async (req, res) => {
     } catch (e) { res.status(500).json({ success: false, error: e.message }); }
 });
 
+// 导出全部配置为 JSON（车主 + 全局设置 + 海报模板）
+router.get('/api/export', adminAuth, async (req, res) => {
+    try {
+        const users = await redisClient.hGetAll('movecar:users');
+        const system = await redisClient.hGetAll('movecar:settings:system');
+        const tplRaw = await redisClient.get('movecar:settings:templates');
+        let templates = [];
+        try { templates = tplRaw ? JSON.parse(tplRaw) : []; } catch (_) { templates = []; }
+        res.json({
+            success: true,
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            data: { users, system, templates }
+        });
+    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+
+// 导入配置（整体覆盖 movecar:users / settings:system / settings:templates）
+router.post('/api/import', adminAuth, async (req, res) => {
+    try {
+        const data = req.body && req.body.data;
+        if (!data || typeof data !== 'object') return res.json({ success: false, error: '配置数据格式不正确' });
+        const { users, system, templates } = data;
+        if (!users || typeof users !== 'object' || Array.isArray(users)) return res.json({ success: false, error: '缺少 users 配置对象' });
+        if (!system || typeof system !== 'object' || Array.isArray(system)) return res.json({ success: false, error: '缺少 system 配置对象' });
+        if (!Array.isArray(templates)) return res.json({ success: false, error: 'templates 必须是数组' });
+
+        // 整体覆盖：先删后写，保证导入结果与备份文件完全一致
+        await redisClient.del('movecar:users');
+        if (Object.keys(users).length) await redisClient.hSet('movecar:users', users);
+        await redisClient.del('movecar:settings:system');
+        if (Object.keys(system).length) await redisClient.hSet('movecar:settings:system', system);
+        await redisClient.set('movecar:settings:templates', JSON.stringify(templates));
+
+        res.json({ success: true, counts: { users: Object.keys(users).length, system: Object.keys(system).length, templates: templates.length } });
+    } catch (e) { res.status(500).json({ success: false, error: e.message }); }
+});
+
 module.exports = router;

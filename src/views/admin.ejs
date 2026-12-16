@@ -274,8 +274,23 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-end pt-2 pb-10">
+                    <div class="flex justify-end pt-2">
                         <button onclick="saveSystem()" class="bg-slate-900 text-white px-10 py-3.5 rounded-xl font-bold hover:bg-black focus:ring-4 focus:ring-slate-500/30 transition-all shadow-lg shadow-slate-900/20 active:scale-[0.98]">💾 确认并保存全局设置</button>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-2xl shadow-sm border border-slate-300 overflow-hidden">
+                        <div class="p-5 border-b border-slate-200 bg-white">
+                            <h2 class="font-bold text-slate-800 text-lg flex items-center"><span class="mr-2">💾</span> 配置备份与恢复</h2>
+                            <p class="text-xs text-slate-500 mt-1.5 font-medium">导出全部配置（车主 / 全局设置 / 海报模板）为 JSON 文件保存到电脑。Redis 重建或换机器后，导入该文件即可一键恢复。</p>
+                        </div>
+                        <div class="p-6 bg-white m-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+                            <button onclick="exportConfig()" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-700 focus:ring-4 focus:ring-blue-500/30 transition-all shadow-md active:scale-[0.98]">⬇️ 导出配置</button>
+                            <div class="flex items-center gap-3 flex-1 sm:justify-end">
+                                <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importConfig(event)">
+                                <button onclick="document.getElementById('importFile').click()" class="bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-emerald-700 focus:ring-4 focus:ring-emerald-500/30 transition-all shadow-md active:scale-[0.98]">⬆️ 导入配置</button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-400 px-6 pb-5 font-medium">⚠️ 导入会覆盖当前全部配置，请谨慎操作。建议导入前先导出一份当前配置留底。</p>
                     </div>
 
                 </div>
@@ -541,6 +556,51 @@
                     btn.classList.remove('bg-green-100', 'text-green-700', 'border-green-400');
                 }, 1500); 
             } catch(e){}
+        }
+
+        async function exportConfig() {
+            if(!currentToken) return;
+            try {
+                const res = await fetch(`/admin/api/export?token=${currentToken}`);
+                const result = await res.json();
+                if(!result.success) return alert('导出失败：' + (result.error || '未知错误'));
+                const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const d = new Date();
+                const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+                a.href = url; a.download = `movecar_backup_${stamp}.json`;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                alert(`✅ 配置已导出（${Object.keys(result.data.users).length} 辆车 / ${result.data.templates.length} 个模板）`);
+            } catch(e) { alert('导出失败：网络错误'); }
+        }
+
+        async function importConfig(event) {
+            if(!currentToken) return;
+            const file = event.target.files[0];
+            if(!file) return;
+            let parsed;
+            try { parsed = JSON.parse(await file.text()); }
+            catch(e) { alert('❌ 文件不是合法的 JSON'); event.target.value = ''; return; }
+            const data = parsed && parsed.data ? parsed.data : parsed;
+            if(!data || !data.users || !data.system || !Array.isArray(data.templates)) {
+                alert('❌ 配置文件格式不正确（缺少 users / system / templates）');
+                event.target.value = ''; return;
+            }
+            if(!confirm(`⚠️ 确定导入吗？\n\n将覆盖当前全部配置：\n• 车主 ${Object.keys(data.users).length} 个\n• 模板 ${data.templates.length} 个\n\n当前配置会被替换，建议先导出留底。`)) {
+                event.target.value = ''; return;
+            }
+            try {
+                const res = await fetch(`/admin/api/import?token=${currentToken}`, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ data })
+                });
+                const result = await res.json();
+                if(result.success) { alert('✅ 配置导入成功，正在刷新...'); location.reload(); }
+                else alert('❌ 导入失败：' + (result.error || '未知错误'));
+            } catch(e) { alert('导入失败：网络错误'); }
+            event.target.value = '';
         }
     </script>
 </body>
