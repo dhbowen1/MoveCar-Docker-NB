@@ -28,8 +28,8 @@ services:
     container_name: movecar_redis
     restart: always
     volumes:
-      - redis_data:/data 
+      - ./redis_data:/data
     command: redis-server --appendonly yes 
 
-volumes:
-  redis_data:
+# 配置持久化在宿主机 ./redis_data 目录（appendonly.aof），
+# 重建/更新容器不会丢失车主配置与系统设置。
